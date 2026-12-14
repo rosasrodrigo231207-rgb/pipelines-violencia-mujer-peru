@@ -1,4 +1,15 @@
 """Etapa 8 - Interpretacion: importancia, distritos de Puno y serie mensual de Puno."""
+
+import sys
+from pathlib import Path
+try:                                        # ejecutando el archivo completo
+    _AQUI = Path(__file__).resolve().parent
+except NameError:                           # Positron: ejecutando por celdas
+    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
+sys.path.insert(0, str(_AQUI))
+
+# %%
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -14,6 +25,7 @@ test = df[df["anio"] > ANIO_FIN_TRAIN].reset_index(drop=True)
 mod = joblib.load(MODELOS / "pipeline_final.joblib")
 test["pred"] = np.clip(mod.predict(test[COLS_X]), 0, None)
 
+# %%
 # 1) importancia por permutacion (sobre las columnas originales)
 muestra = test.sample(15000, random_state=SEMILLA)
 pi = permutation_importance(mod, muestra[COLS_X], muestra[OBJETIVO], n_repeats=5,
@@ -35,12 +47,14 @@ def fila(g):
                       "denuncias_predichas": round(g["pred"].sum())})
 
 
+# %%
 # 2) Puno: distritos con mas denuncias
 puno = test[test["dpto"] == "PUNO"]
 por_dist = puno.groupby("dist").apply(fila, include_groups=False).sort_values("denuncias_reales", ascending=False)
 por_dist.head(10).to_csv(TAB / "puno_top10_distritos.csv")
 print(por_dist.head(10).round(3).to_string())
 
+# %%
 # 3) serie mensual de Puno: real frente a predicho
 serie = puno.groupby(["anio", "mes"])[[OBJETIVO, "pred"]].sum().reset_index()
 serie["fecha"] = pd.to_datetime(dict(year=serie["anio"], month=serie["mes"], day=1))

@@ -7,6 +7,17 @@ Escenarios (cada uno con Ridge y con HistGradientBoosting):
 2 y 3 usan la misma prueba (2025-2026): la unica diferencia es la fuga.
 Referencias sin modelo: repetir el mes anterior (lag1) y el mismo mes del anio anterior.
 """
+
+import sys
+from pathlib import Path
+try:                                        # ejecutando el archivo completo
+    _AQUI = Path(__file__).resolve().parent
+except NameError:                           # Positron: ejecutando por celdas
+    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
+sys.path.insert(0, str(_AQUI))
+
+# %%
+
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -41,6 +52,7 @@ def ajustar_ingenuo(alg, X_tr_idx, X_te_idx):
     return np.expm1(reg.predict(Z[X_te_idx]))
 
 
+# %%
 # --- 1. ingenuo + aleatorio
 idx = np.arange(len(df))
 tr, te = train_test_split(idx, test_size=0.2, random_state=SEMILLA)
@@ -49,6 +61,7 @@ for alg in ALGS:
     y = df[OBJETIVO].values[te]
     registrar("1. Ingenuo, division aleatoria", alg, y, p, (df["dpto"].values[te] == DPTO_FOCO))
 
+# %%
 # --- 2 y 3. division temporal
 tr_t = idx[(df["anio"] <= ANIO_FIN_TRAIN).values]
 te_t = idx[(df["anio"] > ANIO_FIN_TRAIN).values]
@@ -62,6 +75,7 @@ for alg, params in ALGS.items():
     p = mod.predict(df.iloc[te_t][COLS_X])
     registrar("3. Pipeline, division temporal", alg, y_te, p, es_puno)
 
+# %%
 # --- referencias sin modelo (misma prueba temporal)
 for nombre, col in [("Repetir mes anterior (lag1)", "lag1"), ("Mismo mes anio anterior (lag12)", "lag12")]:
     p = df.iloc[te_t][col].fillna(0).values
@@ -71,6 +85,7 @@ res = pd.DataFrame(filas)
 res.to_csv(TAB / "comparacion_escenarios.csv", index=False)
 print(res.round(3).to_string(index=False))
 
+# %%
 # figura: MAE en Peru por escenario
 v = res[res["ambito"] == "Peru"].copy()
 v["etiqueta"] = v["escenario"].str.slice(0, 2) + " " + v["modelo"]

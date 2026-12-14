@@ -8,6 +8,17 @@ Medidas (prueba 2025-2026):
   WAPE_dpto  igual, pero sobre el total mensual del departamento (%)
   mejora_%   cuanto baja el MAE frente a repetir el mes anterior
 """
+
+import sys
+from pathlib import Path
+try:                                        # ejecutando el archivo completo
+    _AQUI = Path(__file__).resolve().parent
+except NameError:                           # Positron: ejecutando por celdas
+    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
+sys.path.insert(0, str(_AQUI))
+
+# %%
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -44,6 +55,7 @@ print(f"\nPuno: puesto {int(p['ranking_WAPE_dpto'])} de {n} (1 = menor error men
 print("Departamentos donde el modelo NO mejora a repetir el mes anterior (MAE):",
       r.loc[r["mejora_%"] <= 0, "departamento"].tolist())
 
+# %%
 # figura 1: error mensual del total de cada departamento
 v = r.sort_values("WAPE_dpto_mensual_%", ascending=False)
 col = ["#c8553d" if d == DPTO_FOCO else "#8d99ae" for d in v["departamento"]]
@@ -55,6 +67,7 @@ ax.tick_params(axis="y", labelsize=8)
 fig.tight_layout(); fig.savefig(FIG / "wape_por_departamento.png", dpi=150)
 plt.close(fig)
 
+# %%
 # figura 2: mejora del modelo sobre la referencia simple
 v = r.sort_values("mejora_%")
 col = ["#c8553d" if d == DPTO_FOCO else ("#2a6f97" if m > 0 else "#8d99ae")

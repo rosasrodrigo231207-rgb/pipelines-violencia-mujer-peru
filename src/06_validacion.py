@@ -3,6 +3,17 @@
 Ventana expansiva: se entrena con los anios anteriores y se valida en el siguiente
 (valida 2022, 2023 y 2024). La prueba final 2025-2026 no se toca hasta el final.
 """
+
+import sys
+from pathlib import Path
+try:                                        # ejecutando el archivo completo
+    _AQUI = Path(__file__).resolve().parent
+except NameError:                           # Positron: ejecutando por celdas
+    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
+sys.path.insert(0, str(_AQUI))
+
+# %%
+
 import json
 import joblib
 import numpy as np
@@ -16,11 +27,13 @@ df = pd.read_csv(PROC / "modelado.csv", dtype={"ubigeo": str})
 train = df[df["anio"] <= ANIO_FIN_TRAIN].reset_index(drop=True)
 test = df[df["anio"] > ANIO_FIN_TRAIN].reset_index(drop=True)
 
+# %%
 # pliegues temporales
 cv = []
 for anio_val in (2022, 2023, 2024):
     cv.append((np.where(train["anio"] < anio_val)[0], np.where(train["anio"] == anio_val)[0]))
 
+# %%
 # 1) validacion cruzada temporal con parametros por defecto
 filas = []
 for alg, params in [("Ridge", {"alpha": 1.0}), ("HistGradientBoosting", {})]:
@@ -31,6 +44,7 @@ for alg, params in [("Ridge", {"alpha": 1.0}), ("HistGradientBoosting", {})]:
 pd.DataFrame(filas).to_csv(TAB / "validacion_cv_temporal.csv", index=False)
 print(pd.DataFrame(filas).round(4).to_string(index=False))
 
+# %%
 # 2) busqueda de hiperparametros DENTRO del pipeline
 grid = {"regressor__reg__learning_rate": [0.05, 0.1],
         "regressor__reg__max_depth": [6, 10],
@@ -42,6 +56,7 @@ pd.DataFrame(gs.cv_results_)[["params", "mean_test_score", "std_test_score", "ra
     .assign(mae_cv=lambda d: -d["mean_test_score"]).to_csv(TAB / "busqueda_hiperparametros.csv", index=False)
 print("mejores parametros:", gs.best_params_, "MAE CV:", round(-gs.best_score_, 4))
 
+# %%
 # 3) evaluacion final (unica vez) en 2025-2026
 pred = gs.predict(test[COLS_X])
 final = evaluar(test[OBJETIVO], pred)

@@ -5,6 +5,17 @@ lag1 = denuncias del mes anterior, lag2 = de dos meses antes, lag12 = del mismo
 mes del anio anterior, media3 = promedio de los 3 meses anteriores.
 Todas usan shift(1) o mas: ninguna mira el mes que se predice.
 """
+
+import sys
+from pathlib import Path
+try:                                        # ejecutando el archivo completo
+    _AQUI = Path(__file__).resolve().parent
+except NameError:                           # Positron: ejecutando por celdas
+    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
+sys.path.insert(0, str(_AQUI))
+
+# %%
+
 import pandas as pd
 from config import PROC
 

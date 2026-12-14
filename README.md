@@ -28,19 +28,23 @@ models/          pipeline_final.joblib
 docs/            guion del video y generador del PDF de entrega
 ```
 
-## Cómo reproducirlo
-1. Instala Python 3.11 o superior y abre la carpeta en **Positron**.
-2. Crea el entorno e instala:
+## Cómo reproducirlo (en Positron)
+1. Instala Python 3.11 o superior y **Positron**. Clona o descarga este repositorio.
+2. En Positron: **File > Open Folder** y abre la carpeta del proyecto.
+3. Abre una terminal en Positron (**View > Terminal**) y crea el entorno:
    ```
    python -m venv .venv
-   .venv\Scripts\activate        # Windows (PowerShell)
+   .venv\Scripts\activate        # Windows (PowerShell); en Linux/Mac: source .venv/bin/activate
    pip install -r requirements.txt
    ```
-3. Ejecuta todo, de la carga a la interpretación:
+4. Selecciona el intérprete `.venv` (arriba a la derecha, **Select Interpreter**).
+5. Ejecuta todo, de la carga a la interpretación:
    ```
    python src/run_all.py
    ```
    Tarda menos de dos minutos. Los resultados quedan en `results/`. Semilla fija (42).
+6. Para ir paso a paso, abre un script de `src/` (por ejemplo `05_modelado.py`) y usa **Run Cell** en cada bloque
+   `# %%`. Las variables aparecen en el panel *Variables* de Positron.
 
 ## Método
 1. **Limpieza:** el UBIGEO pierde el cero inicial (21806 en vez de 021806) y se corrige; no hay nulos ni duplicados.

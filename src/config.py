@@ -1,7 +1,11 @@
 """Configuracion comun del proyecto."""
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
+try:
+    RAIZ = Path(__file__).resolve().parents[1]
+except NameError:        # celdas en Positron
+    _c = Path.cwd()
+    RAIZ = _c.parent if _c.name == "src" else _c
 RAW = RAIZ / "data" / "raw"
 INTERIM = RAIZ / "data" / "interim"
 PROC = RAIZ / "data" / "processed"

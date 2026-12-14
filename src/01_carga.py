@@ -1,4 +1,15 @@
 """Etapa 1 - Carga: lee los 9 CSV anuales (2018-2026) y los une en uno solo."""
+
+import sys
+from pathlib import Path
+try:                                        # ejecutando el archivo completo
+    _AQUI = Path(__file__).resolve().parent
+except NameError:                           # Positron: ejecutando por celdas
+    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
+sys.path.insert(0, str(_AQUI))
+
+# %%
+
 import pandas as pd
 from config import RAW, INTERIM
 
