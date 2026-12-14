@@ -1,57 +1,71 @@
-"""Genera el PDF de una pagina para el aula virtual.
-
-Uso (despues de publicar el video y el repositorio):
-    python docs/generar_pdf.py "https://youtu.be/XXXX" "https://github.com/USUARIO/REPO"
-"""
-import sys
+"""Genera la hoja de entrega de una página (borrador si falta el video)."""
+import argparse
 from pathlib import Path
+from urllib.parse import urlparse
+from xml.sax.saxutils import escape, quoteattr
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
-video = sys.argv[1] if len(sys.argv) > 1 else "(pegar aqui el enlace del video de YouTube)"
-repo = sys.argv[2] if len(sys.argv) > 2 else "https://github.com/rosasrodrigo231207-rgb/pipelines-violencia-mujer-peru"
+REPO = "https://github.com/rosasrodrigo231207-rgb/pipelines-violencia-mujer-peru"
 
-h = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=15, leading=19, spaceAfter=6)
-s = ParagraphStyle("s", fontName="Helvetica", fontSize=10.5, leading=15)
-b = ParagraphStyle("b", fontName="Helvetica-Bold", fontSize=10.5, leading=15)
-c = ParagraphStyle("c", fontName="Helvetica", fontSize=10, leading=14)
+def enlazar(url, texto):
+    return f'<link href={quoteattr(url)} color="#1D4ED8"><u>{escape(texto)}</u></link>'
 
-salida = Path(__file__).parent / "Entrega_Rosas_Tuni_Rodrigo_Pipelines.pdf"
-doc = SimpleDocTemplate(str(salida), pagesize=A4, leftMargin=2.2*cm, rightMargin=2.2*cm,
-                        topMargin=2*cm, bottomMargin=2*cm,
-                        title="Preprocesamiento con pipelines", author="Rodrigo Claudio Rosas Tuni")
+def validar_url(valor, hosts):
+    u = urlparse(valor)
+    if u.scheme != "https" or u.hostname not in hosts:
+        raise ValueError(f"URL no válida: {valor}")
+    return valor
 
-datos = [
-    ["Estudiante", "ROSAS TUNI RODRIGO CLAUDIO"],
-    ["Codigo", "231207"],
-    ["Programa", "Ingenieria Estadistica e Informatica - UNA Puno"],
-    ["Correo institucional", "rodrigorosas@est.unap.edu.pe"],
-    ["N.o de lista / Semana", "33 / Semana 3"],
-    ["Tema asignado", "Preprocesamiento con pipelines"],
-]
-t = Table([[Paragraph(a, b), Paragraph(v, s)] for a, v in datos], colWidths=[4.6*cm, 11.8*cm])
-t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.lightgrey),
-                       ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                       ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f1f4f8"))]))
+def generar(video, repo, nombre, codigo, correo, lista):
+    h = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=17, leading=22, spaceAfter=8, textColor=colors.HexColor("#17324D"))
+    s = ParagraphStyle("s", fontName="Helvetica", fontSize=11, leading=16)
+    b = ParagraphStyle("b", fontName="Helvetica-Bold", fontSize=10.5, leading=15)
+    salida = Path(__file__).parent / "Entrega_Pipelines.pdf"
+    doc = SimpleDocTemplate(str(salida), pagesize=A4, leftMargin=2.2*cm, rightMargin=2.2*cm,
+                            topMargin=2.5*cm, bottomMargin=2.0*cm,
+                            title="Preprocesamiento con pipelines", author=nombre)
+    def tabla(items):
+        t = Table([[Paragraph(a,b), Paragraph(v,s)] for a,v in items], colWidths=[4.5*cm, 11.8*cm])
+        t.setStyle(TableStyle([("LINEBELOW",(0,0),(-1,-1),.5,colors.lightgrey),
+                               ("VALIGN",(0,0),(-1,-1),"TOP"),
+                               ("BACKGROUND",(0,0),(0,-1),colors.HexColor("#F0F4F8")),
+                               ("TOPPADDING",(0,0),(-1,-1),7),
+                               ("BOTTOMPADDING",(0,0),(-1,-1),7)]))
+        return t
+    datos = [("Estudiante",escape(nombre)),("Código de matrícula",escape(codigo)),
+             ("Programa","Ingeniería Estadística e Informática - UNA Puno"),
+             ("Correo institucional",escape(correo)),
+             ("Lista / semana",f"{escape(lista)} / Semana 3"),
+             ("Tema asignado","Preprocesamiento con pipelines")]
+    caso = ("<b>Ejemplo original aplicado:</b> pronóstico mensual de denuncias por violencia contra la mujer "
+            "e integrantes del grupo familiar por distrito (Perú y Puno), mediante datos SIDPOL-MININTER. "
+            "Comparación del preprocesamiento con fuga frente a un pipeline con validación temporal.")
+    links = [("Video público de YouTube",enlazar(video,video) if video else "<b>PENDIENTE:</b> publicar y pegar el enlace real."),
+             ("Repositorio público",enlazar(repo,"GitHub · pipelines-violencia-mujer-peru"))]
+    contenido = [Paragraph("Trabajo individual - Segunda unidad", h), Paragraph("Preprocesamiento con pipelines", h)]
+    if not video:
+        contenido += [Paragraph("<b>BORRADOR - falta el enlace del video</b>", s)]
+    contenido += [Spacer(1,12),tabla(datos),Spacer(1,24),Paragraph(caso,s),Spacer(1,24),tabla(links)]
+    doc.build(contenido)
+    print("PDF generado:", salida)
 
-caso = ("<b>Caso aplicado:</b> pronostico mensual de denuncias por violencia contra la mujer e "
-        "integrantes del grupo familiar por distrito (Peru, con resultados para Puno), con datos "
-        "reales de denuncias policiales 2018-2026 (SIDPOL, Ministerio del Interior). Se compara un "
-        "preprocesamiento ingenuo con fuga de datos frente a un Pipeline con validacion temporal.")
-
-enl = [
-    [Paragraph("Video (YouTube, publico)", b), Paragraph(f'<link href="{video}" color="blue">{video}</link>' if video.startswith("http") else video, c)],
-    [Paragraph("Repositorio (GitHub, publico)", b), Paragraph(f'<link href="{repo}" color="blue">{repo}</link>', c)],
-]
-t2 = Table(enl, colWidths=[4.6*cm, 11.8*cm])
-t2.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.lightgrey),
-                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f1f4f8"))]))
-
-doc.build([Paragraph("Trabajo individual - Segunda unidad", h),
-           Paragraph("Preprocesamiento con pipelines", h), Spacer(1, 10), t, Spacer(1, 16),
-           Paragraph(caso, s), Spacer(1, 16), t2])
-print("PDF generado:", salida)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--video",default="")
+    parser.add_argument("--repo",default=REPO)
+    args = parser.parse_args()
+    if args.video:
+        validar_url(args.video, {"youtu.be","youtube.com","www.youtube.com","m.youtube.com"})
+    validar_url(args.repo, {"github.com","www.github.com"})
+    # Los datos personales se solicitan localmente y no quedan en el código público.
+    nombre = input("Nombre completo: ").strip()
+    codigo = input("Código de matrícula: ").strip()
+    correo = input("Correo institucional: ").strip()
+    lista = input("Número de lista: ").strip()
+    if not all([nombre, codigo, correo, lista]):
+        parser.error("Se requieren los cuatro datos del estudiante")
+    generar(args.video,args.repo,nombre,codigo,correo,lista)

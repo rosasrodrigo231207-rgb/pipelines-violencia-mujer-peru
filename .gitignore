@@ -5,3 +5,6 @@ __pycache__/
 data/interim/
 data/processed/modelado.csv
 docs/*.pdf
+.pytest_cache/
+.coverage
+.env

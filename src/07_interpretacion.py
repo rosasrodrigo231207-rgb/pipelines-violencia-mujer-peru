@@ -1,15 +1,9 @@
-"""Etapa 8 - Interpretacion: importancia, distritos de Puno y serie mensual de Puno."""
-
-import sys
-from pathlib import Path
-try:                                        # ejecutando el archivo completo
-    _AQUI = Path(__file__).resolve().parent
-except NameError:                           # Positron: ejecutando por celdas
-    _AQUI = Path.cwd() / "src" if (Path.cwd() / "src").exists() else Path.cwd()
-sys.path.insert(0, str(_AQUI))
-
+"""Etapa 7: importancia por permutación, distritos y serie mensual de Puno."""
 # %%
-
+from pathlib import Path
+import sys
+_AQUI = Path(__file__).resolve().parent if "__file__" in globals() else (Path.cwd() / "src" if (Path.cwd() / "src").is_dir() else Path.cwd())
+sys.path.insert(0, str(_AQUI))
 import joblib
 import numpy as np
 import pandas as pd
@@ -17,53 +11,47 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.inspection import permutation_importance
-from config import PROC, TAB, FIG, MODELOS, COLS_X, OBJETIVO, ANIO_FIN_TRAIN, SEMILLA
-from metricas import wape
+from config import PROC, TAB, FIG, MODELOS, COLS_X, OBJETIVO, ANIO_FIN_TRAIN, DPTO_FOCO, SEMILLA
+from metricas import evaluar, SCORER_MAE
 
 df = pd.read_csv(PROC / "modelado.csv", dtype={"ubigeo": str})
-test = df[df["anio"] > ANIO_FIN_TRAIN].reset_index(drop=True)
+test = df[df.anio.gt(ANIO_FIN_TRAIN)].reset_index(drop=True)
 mod = joblib.load(MODELOS / "pipeline_final.joblib")
-test["pred"] = np.clip(mod.predict(test[COLS_X]), 0, None)
-
+test["pred"] = mod.predict(test[COLS_X])
+test["referencia_lag1"] = test["lag1"]
 # %%
-# 1) importancia por permutacion (sobre las columnas originales)
-muestra = test.sample(15000, random_state=SEMILLA)
+# Importancia predictiva (NO causal). Variables correlacionadas pueden compartir importancia.
+muestra = test.sample(min(10000, len(test)), random_state=SEMILLA)
 pi = permutation_importance(mod, muestra[COLS_X], muestra[OBJETIVO], n_repeats=5,
-                            scoring="neg_mean_absolute_error", random_state=SEMILLA, n_jobs=1)
-imp = pd.Series(pi.importances_mean, index=COLS_X).sort_values()
-imp.rename("aumento_MAE").to_csv(TAB / "importancia_permutacion.csv")
-fig, ax = plt.subplots(figsize=(6, 3.8))
-ax.barh(imp.index, imp.values, color="#2a6f97")
-ax.set_xlabel("aumento del MAE al desordenar la variable")
-ax.set_title("Importancia por permutacion (prueba 2025-2026)")
-fig.tight_layout(); fig.savefig(FIG / "importancia_permutacion.png", dpi=150)
-plt.close(fig)
-print(imp.round(4).to_string())
-
-def fila(g):
-    e = (g[OBJETIVO] - g["pred"]).abs()
-    return pd.Series({"MAE": e.mean(), "WAPE_%": wape(g[OBJETIVO], g["pred"]),
-                      "denuncias_reales": g[OBJETIVO].sum(),
-                      "denuncias_predichas": round(g["pred"].sum())})
-
-
+                            scoring=SCORER_MAE, random_state=SEMILLA, n_jobs=1)
+imp = pd.DataFrame({"variable": COLS_X, "aumento_MAE": pi.importances_mean,
+                    "desv_MAE": pi.importances_std}).sort_values("aumento_MAE")
+imp.to_csv(TAB / "importancia_permutacion.csv", index=False)
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.barh(imp.variable, imp.aumento_MAE, xerr=imp.desv_MAE, color="#2A6F97", capsize=3)
+ax.set(xlabel="Aumento del MAE al permutar (media ± desviación)", title="Importancia predictiva en prueba temporal")
+fig.tight_layout(); fig.savefig(FIG / "importancia_permutacion.png", dpi=160); plt.close(fig)
+print(imp.round(4).to_string(index=False))
 # %%
-# 2) Puno: distritos con mas denuncias
-puno = test[test["dpto"] == "PUNO"]
-por_dist = puno.groupby("dist").apply(fila, include_groups=False).sort_values("denuncias_reales", ascending=False)
-por_dist.head(10).to_csv(TAB / "puno_top10_distritos.csv")
-print(por_dist.head(10).round(3).to_string())
-
+# UBIGEO, no nombre: dos distritos pueden llamarse igual.
+puno = test[test.dpto.eq(DPTO_FOCO)]
+filas = []
+for cod, g in puno.groupby("ubigeo"):
+    filas.append({"ubigeo": cod, "prov": g.prov.iloc[0], "dist": g.dist.iloc[0],
+                  "n": len(g), **evaluar(g[OBJETIVO], g.pred),
+                  "denuncias_reales": int(g[OBJETIVO].sum()), "denuncias_predichas": float(g.pred.sum())})
+pd.DataFrame(filas).sort_values("denuncias_reales", ascending=False).head(10).to_csv(
+    TAB / "puno_top10_distritos.csv", index=False)
 # %%
-# 3) serie mensual de Puno: real frente a predicho
-serie = puno.groupby(["anio", "mes"])[[OBJETIVO, "pred"]].sum().reset_index()
-serie["fecha"] = pd.to_datetime(dict(year=serie["anio"], month=serie["mes"], day=1))
+serie = puno.groupby(["anio", "mes"])[[OBJETIVO, "pred", "referencia_lag1"]].sum().reset_index()
+serie["fecha"] = pd.to_datetime(dict(year=serie.anio, month=serie.mes, day=1))
 serie.to_csv(TAB / "puno_serie_real_vs_predicho.csv", index=False)
-fig, ax = plt.subplots(figsize=(8, 3.8))
-ax.plot(serie["fecha"], serie[OBJETIVO], marker="o", label="real", color="#c8553d")
-ax.plot(serie["fecha"], serie["pred"], marker="s", label="pronostico", color="#2a6f97")
-ax.set_ylabel("denuncias en Puno por mes"); ax.legend()
-ax.set_title("Puno: real frente a pronostico (2025-2026)")
-fig.tight_layout(); fig.savefig(FIG / "puno_real_vs_pred.png", dpi=150)
-plt.close(fig)
-print("MAE mensual Puno (total):", round(np.abs(serie[OBJETIVO] - serie['pred']).mean(), 2))
+fig, ax = plt.subplots(figsize=(10, 4.5))
+ax.plot(serie.fecha, serie[OBJETIVO], marker="o", label="Observado", color="#B45339")
+ax.plot(serie.fecha, serie.pred, marker="s", label="Pipeline", color="#2A6F97")
+ax.plot(serie.fecha, serie.referencia_lag1, linestyle="--", label="Referencia lag1", color="#64748B")
+ax.set(ylabel="Denuncias registradas en distritos evaluables", title="Puno: evaluación mensual a un paso")
+ax.legend(); ax.grid(alpha=.2); fig.tight_layout()
+fig.savefig(FIG / "puno_real_vs_pred.png", dpi=160); plt.close(fig)
+print("Total mensual Puno:", evaluar(serie[OBJETIVO], serie.pred))
+print("Referencia total mensual Puno:", evaluar(serie[OBJETIVO], serie.referencia_lag1))

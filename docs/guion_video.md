@@ -1,23 +1,25 @@
-# Guion del video (15 a 20 minutos, camara encendida todo el tiempo)
+# Guion de exposición individual — 18 a 19 minutos
 
-Regla: explica con tus palabras las diapositivas del curso; no las leas. Muestra tu cara
-(camara) y la pantalla (diapositivas, Positron, GitHub) durante todo el video.
+Semana 3. Identifica tu nombre, código y número de lista durante la exposición.
+**Cámara encendida de principio a fin; video público de YouTube.** Usa las diapositivas reales del curso como apoyo y explica los conceptos con tus propias palabras. Este guion es una orientación, no un texto para leer.
 
-| Min | Que muestras | Que dices |
+| Minuto | Mostrar en cámara/pantalla | Qué explicar y demostrar |
 |---|---|---|
-| 0:00-1:00 | Tu camara y la portada | Nombre, codigo, tema asignado: Preprocesamiento con pipelines |
-| 1:00-6:00 | Diapositivas del curso | Que es un pipeline, para que sirve, `Pipeline`, `ColumnTransformer`, imputar, escalar, codificar. **Por que evita la fuga de datos (data leakage).** Explica con un ejemplo propio, no con el de clase |
-| 6:00-8:00 | `README.md` en GitHub y carpeta `data/raw` | El problema: pronosticar denuncias por distrito y mes. La fuente: SIDPOL, Ministerio del Interior, datos reales 2018-2026. Por que importa en Puno |
-| 8:00-10:00 | `src/02_limpieza.py` y `results/figures/eda_*.png` | Limpieza: ceros a la izquierda del UBIGEO, panel completo distrito-mes (49.6 % de ceros), distribucion muy asimetrica |
-| 10:00-13:00 | `src/pipeline.py` | Recorre el pipeline: log1p + imputacion + escalado, mes ciclico (transformador propio), one-hot de departamento, TargetEncoder para 1,814 distritos |
-| 13:00-16:00 | `src/05_modelado.py` y `results/tables/comparacion_escenarios.csv` | Comparacion ingenuo frente a pipeline, con las mismas pruebas. Lee la tabla con tus palabras |
-| 16:00-17:00 | `results/figures/puno_real_vs_pred.png` y `importancia_permutacion.png` | Interpretacion para Puno: que tan bien pronostica, que variable pesa mas, donde se equivoca |
-| 17:00-18:00 | `results/figures/wape_por_departamento.png` | Los 26 departamentos: donde el pipeline pronostica mejor y peor, y el lugar de Puno (puesto 15) |
-| 18:00-19:30 | GitHub: lista de commits | Reproducibilidad: como se ejecuta (`pip install -r requirements.txt`, `python src/run_all.py`) y los commits por etapa |
-| 19:30-20:00 | Camara | Conclusiones y limitaciones |
+| 0:00–1:00 | Portada y objetivo | Tema asignado y pregunta: ¿cuántas denuncias registradas tendrá cada distrito el próximo mes? |
+| 1:00–5:00 | Diapositivas del curso | Qué es preprocesamiento, fit, transform, fit_transform, Pipeline y ColumnTransformer. Fuga con un ejemplo breve propio. |
+| 5:00–7:00 | Positron: data/raw, 01_carga.py, fuente oficial | Datos reales, unidad distrito-mes, variable objetivo, por qué denuncias no equivalen a prevalencia. |
+| 7:00–9:00 | 02_limpieza.py, 03_eda.py y figuras | UBIGEO como identificador, ausencia asumida como cero solo desde el primer registro, diferencias de cobertura, comparación enero–noviembre. |
+| 9:00–12:00 | 04_variables.py y pipeline.py | Rezagos 1, 2, 12 y media3; log1p, imputación, escalado, mes cíclico, one-hot y encoder temporal; enfatizar que cada mes excluye su etiqueta y las futuras. |
+| 12:00–15:00 | 05_modelado.py, gráfico MAE y 06_validacion.py | Contrastar ingenuo con fuga frente a pipeline en idéntica prueba; explicar CV expansiva y MAE, RMSE y R². Mostrar el resultado real de la ejecución. |
+| 15:00–17:00 | 07_interpretacion.py, 08_departamentos.py y figuras | Interpretar Puno y territorio; comparar referencia, errores absolutos y agregados. Importancia predictiva no significa causalidad. |
+| 17:00–18:00 | 09_pronostico.py y CSV futuro | Mostrar que se predice el siguiente mes sin conocer su cantidad; rangos empíricos no son intervalos garantizados. |
+| 18:00–19:00 | Historial Git, README, conclusiones | Mostrar commits por etapa, reproducibilidad en Positron y limitaciones; mantener cámara encendida. |
 
-## Como grabar (OBS Studio)
-1. Escena con **Captura de pantalla** + **Captura de dispositivo de video** (tu camara en una esquina).
-2. Audio: microfono activado. Prueba 30 segundos antes.
-3. Graba en MP4, 1080p. Duracion final entre 15:00 y 20:00.
-4. Sube a YouTube con visibilidad **Publico** y pon el enlace en el PDF.
+## Antes de grabar
+1. Abrir la carpeta en Positron, seleccionar el intérprete y ejecutar python src/run_all.py.
+2. Abrir las figuras y tablas; entender cada resultado y poder explicar una limitación sin leer.
+3. Ejecutar python -m unittest discover -s tests -v y mostrar pruebas de ausencia de fuga.
+4. Verificar pantalla + cámara + micrófono; grabar 15–20 minutos.
+5. Subir a YouTube con visibilidad **Pública**, revisar que se vea la cámara y que se reproduzca sin iniciar sesión.
+6. Generar el PDF con el enlace real e introducir los datos personales en las preguntas de la terminal local: python docs/generar_pdf.py --video "https://youtu.be/ID_REAL".
+7. Comprobar los dos hipervínculos, cargar el PDF en el aula virtual y publicarlo en el foro.
