@@ -22,7 +22,7 @@ al preprocesar, y se interpreta el resultado para **Puno**.
 data/raw/        datos originales (no se modifican)
 data/processed/  panel distrito-mes limpio
 src/             01_carga, 02_limpieza, 03_eda, 04_variables, pipeline, 05_modelado,
-                 06_validacion, 07_interpretacion, run_all
+                 06_validacion, 07_interpretacion, 08_departamentos, run_all
 results/         figures/ y tables/ generadas por los scripts
 models/          pipeline_final.joblib
 docs/            guion del video y generador del PDF de entrega
@@ -73,8 +73,18 @@ prueba y no es comparable con los demás.
   repetir el mes anterior tiene RMSE menor (7.231 contra 8.035), es decir, comete menos errores grandes en los distritos más grandes (Lima).
 - **Variables más importantes** (`results/tables/importancia_permutacion.csv`): el distrito (UBIGEO) y el mes anterior (`lag1`).
   El año casi no aporta.
-- **Puno:** los errores se concentran en Juliaca y Puno ciudad (MAE mensual de 20.6 y 12.6 denuncias), los dos distritos con más denuncias.
-  Para los demás distritos el error es de unas 3 a 7 denuncias al mes.
+- **Puno (distritos):** los errores absolutos se concentran en Juliaca y Puno ciudad (MAE de 20.6 y 12.6 denuncias al mes), los dos
+  distritos con más denuncias. En términos relativos (WAPE), Juliaca y Puno ciudad tienen 22.7 % y 15.0 %, y los distritos pequeños entre 27 % y 58 %
+  (`results/tables/puno_top10_distritos.csv`).
+
+## Resultados por departamento (los 26) y Puno
+El mismo pipeline, entrenado con todo el país, se evalúa en cada departamento con la prueba 2025-2026
+(`src/08_departamentos.py`, `results/tables/resultados_por_departamento.csv`).
+- **Error del total mensual de cada departamento (WAPE):** va de 3.5 % en Lima Metropolitana a 19.4 % en Madre de Dios.
+  **Puno queda en el puesto 15 de 26, con 7.6 %** (a nivel de distrito, 38.4 %, porque los conteos por distrito son pequeños).
+- **Frente a repetir el mes anterior**, el MAE del modelo mejora en 24 de 26 departamentos. En **Puno mejora solo 8.9 %**, una de las mejoras más
+  bajas del país. No mejora en Lima Metropolitana (-14.9 %) ni en Ucayali (-4.7 %).
+- Figuras: `results/figures/wape_por_departamento.png` y `results/figures/mejora_vs_referencia_por_departamento.png`.
 
 ## Limitaciones
 - Son **denuncias registradas por la policía**, no el total de hechos de violencia. Mide el registro, no la violencia real.

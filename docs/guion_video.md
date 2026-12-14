@@ -11,7 +11,8 @@ Regla: explica con tus palabras las diapositivas del curso; no las leas. Muestra
 | 8:00-10:00 | `src/02_limpieza.py` y `results/figures/eda_*.png` | Limpieza: ceros a la izquierda del UBIGEO, panel completo distrito-mes (49.6 % de ceros), distribucion muy asimetrica |
 | 10:00-13:00 | `src/pipeline.py` | Recorre el pipeline: log1p + imputacion + escalado, mes ciclico (transformador propio), one-hot de departamento, TargetEncoder para 1,814 distritos |
 | 13:00-16:00 | `src/05_modelado.py` y `results/tables/comparacion_escenarios.csv` | Comparacion ingenuo frente a pipeline, con las mismas pruebas. Lee la tabla con tus palabras |
-| 16:00-18:00 | `results/figures/puno_real_vs_pred.png` y `importancia_permutacion.png` | Interpretacion para Puno: que tan bien pronostica, que variable pesa mas, donde se equivoca |
+| 16:00-17:00 | `results/figures/puno_real_vs_pred.png` y `importancia_permutacion.png` | Interpretacion para Puno: que tan bien pronostica, que variable pesa mas, donde se equivoca |
+| 17:00-18:00 | `results/figures/wape_por_departamento.png` | Los 26 departamentos: donde el pipeline pronostica mejor y peor, y el lugar de Puno (puesto 15) |
 | 18:00-19:30 | GitHub: lista de commits | Reproducibilidad: como se ejecuta (`pip install -r requirements.txt`, `python src/run_all.py`) y los commits por etapa |
 | 19:30-20:00 | Camara | Conclusiones y limitaciones |
 
