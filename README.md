@@ -1,1 +1,83 @@
-# Preprocesamiento con pipelines - denuncias por violencia contra la mujer (Peru y Puno)
+# Preprocesamiento con pipelines: pronóstico de denuncias por violencia contra la mujer (Perú y Puno)
+
+**Autor:** Rodrigo Claudio Rosas Tuni (código 231207) · Ingeniería Estadística e Informática, UNA Puno
+**Tema asignado:** Semana 3, Preprocesamiento con pipelines
+
+## Problema
+Pronosticar cuántas denuncias por violencia contra la mujer e integrantes del grupo familiar
+habrá en un distrito el mes siguiente. Sirve para decidir dónde reforzar la atención. El
+trabajo muestra cómo un **Pipeline** de scikit-learn evita la fuga de datos (*data leakage*)
+al preprocesar, y se interpreta el resultado para **Puno**.
+
+## Datos reales
+- **Fuente:** Sistema de Denuncias Policiales (SIDPOL), Policía Nacional del Perú, publicado por el
+  Ministerio del Interior como datos abiertos. Dataset "Violencia contra la mujer e integrantes del grupo familiar" (Ley N.° 30364).
+- **Licencia:** Open Data Commons Attribution License. Versión 1.1, última actualización 2026-12-11.
+- **Contenido:** 9 archivos anuales (2018 a 2026, este último hasta noviembre). Cada fila es año, mes,
+  distrito (UBIGEO) y cantidad de denuncias. 97,825 filas, 1,814 distritos, 26 departamentos.
+- Archivos originales y metadato en `data/raw/`.
+
+## Estructura
+```
+data/raw/        datos originales (no se modifican)
+data/processed/  panel distrito-mes limpio
+src/             01_carga, 02_limpieza, 03_eda, 04_variables, pipeline, 05_modelado,
+                 06_validacion, 07_interpretacion, run_all
+results/         figures/ y tables/ generadas por los scripts
+models/          pipeline_final.joblib
+docs/            guion del video y generador del PDF de entrega
+```
+
+## Cómo reproducirlo
+1. Instala Python 3.11 o superior y abre la carpeta en **Positron**.
+2. Crea el entorno e instala:
+   ```
+   python -m venv .venv
+   .venv\Scripts\activate        # Windows (PowerShell)
+   pip install -r requirements.txt
+   ```
+3. Ejecuta todo, de la carga a la interpretación:
+   ```
+   python src/run_all.py
+   ```
+   Tarda menos de dos minutos. Los resultados quedan en `results/`. Semilla fija (42).
+
+## Método
+1. **Limpieza:** el UBIGEO pierde el cero inicial (21806 en vez de 021806) y se corrige; no hay nulos ni duplicados.
+   Se arma un **panel completo** distrito-mes (194,098 filas): si un distrito no aparece en un mes, se toma como 0 denuncias
+   (49.6 % de ceros; 57.2 % en Puno).
+2. **Variables:** rezagos que solo miran el pasado (`lag1`, `lag2`, `lag12`, `media3`), año, mes, departamento y distrito.
+3. **Pipeline** (`src/pipeline.py`): `log1p` + imputación por mediana con indicador + estandarizado; mes cíclico
+   (transformador propio); one-hot del departamento; `TargetEncoder` para los 1,814 distritos; modelo Ridge o
+   HistGradientBoosting; el objetivo se modela en `log1p`. Todo ajustado solo con entrenamiento.
+4. **Validación temporal:** se entrena con 2018-2024 y se prueba con 2025-2026. Dentro del entrenamiento, validación
+   cruzada de ventana expansiva (valida 2022, 2023 y 2024) y búsqueda de hiperparámetros dentro del pipeline.
+
+## Resultados (prueba 2025-2026, denuncias por distrito y mes)
+| Escenario | Modelo | MAE Perú | RMSE Perú | MAE Puno |
+|---|---|---|---|---|
+| 2. Ingenuo (preprocesa todo antes de dividir), prueba temporal | HistGradientBoosting | 2.309 | 7.973 | 1.204 |
+| 3. **Pipeline**, prueba temporal | HistGradientBoosting | 2.345 | 8.035 | 1.237 |
+| 3. **Pipeline**, prueba temporal | Ridge | 2.602 | 8.678 | 1.608 |
+| Pipeline + búsqueda de hiperparámetros | HistGradientBoosting | 2.323 | 7.876 | 1.237 |
+| Referencia: repetir el mes anterior | sin modelo | 2.529 | 7.231 | 1.358 |
+
+Tabla completa en `results/tables/comparacion_escenarios.csv`. El escenario 1 (ingenuo con división aleatoria) usa otra
+prueba y no es comparable con los demás.
+
+## Interpretación
+- **La fuga de datos se midió, y fue pequeña.** El enfoque ingenuo sale apenas mejor en MAE (2.309 contra 2.345 en Perú),
+  como era de esperar si ve la prueba al preprocesar. Aquí pesa poco porque el modelo ya tiene los rezagos; en otros datos puede pesar mucho más.
+  Por eso el pipeline es el procedimiento correcto: su resultado es el que se obtendría al usar el modelo en la práctica.
+- **El modelo mejora al pronóstico simple en MAE** (2.345 contra 2.529 en Perú; 1.237 contra 1.358 en Puno), pero **no en RMSE**:
+  repetir el mes anterior tiene RMSE menor (7.231 contra 8.035), es decir, comete menos errores grandes en los distritos más grandes (Lima).
+- **Variables más importantes** (`results/tables/importancia_permutacion.csv`): el distrito (UBIGEO) y el mes anterior (`lag1`).
+  El año casi no aporta.
+- **Puno:** los errores se concentran en Juliaca y Puno ciudad (MAE mensual de 20.6 y 12.6 denuncias), los dos distritos con más denuncias.
+  Para los demás distritos el error es de unas 3 a 7 denuncias al mes.
+
+## Limitaciones
+- Son **denuncias registradas por la policía**, no el total de hechos de violencia. Mide el registro, no la violencia real.
+- Se asume que un distrito-mes ausente es 0 denuncias.
+- 2026 llega hasta noviembre. 2020 (pandemia) está en el entrenamiento.
+- Los rezagos usan el valor real del mes anterior (pronóstico a un mes), no pronósticos encadenados.
