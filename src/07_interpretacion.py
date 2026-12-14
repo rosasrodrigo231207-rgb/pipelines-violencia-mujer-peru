@@ -1,4 +1,4 @@
-"""Etapa 7 - Interpretacion: importancia, errores por zona y serie de Puno."""
+"""Etapa 8 - Interpretacion: importancia, distritos de Puno y serie mensual de Puno."""
 import joblib
 import numpy as np
 import pandas as pd
@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.inspection import permutation_importance
 from config import PROC, TAB, FIG, MODELOS, COLS_X, OBJETIVO, ANIO_FIN_TRAIN, SEMILLA
-from metricas import evaluar
+from metricas import wape
 
 df = pd.read_csv(PROC / "modelado.csv", dtype={"ubigeo": str})
 test = df[df["anio"] > ANIO_FIN_TRAIN].reset_index(drop=True)
@@ -28,21 +28,20 @@ fig.tight_layout(); fig.savefig(FIG / "importancia_permutacion.png", dpi=150)
 plt.close(fig)
 print(imp.round(4).to_string())
 
-# 2) error por departamento
 def fila(g):
-    return pd.Series({**evaluar(g[OBJETIVO], g["pred"]), "denuncias_reales": g[OBJETIVO].sum(),
+    e = (g[OBJETIVO] - g["pred"]).abs()
+    return pd.Series({"MAE": e.mean(), "WAPE_%": wape(g[OBJETIVO], g["pred"]),
+                      "denuncias_reales": g[OBJETIVO].sum(),
                       "denuncias_predichas": round(g["pred"].sum())})
-por_dpto = test.groupby("dpto").apply(fila, include_groups=False).sort_values("denuncias_reales", ascending=False)
-por_dpto.to_csv(TAB / "error_por_departamento.csv")
-print(por_dpto.head(8).round(3).to_string())
 
-# 3) Puno: distritos con mas denuncias
+
+# 2) Puno: distritos con mas denuncias
 puno = test[test["dpto"] == "PUNO"]
 por_dist = puno.groupby("dist").apply(fila, include_groups=False).sort_values("denuncias_reales", ascending=False)
 por_dist.head(10).to_csv(TAB / "puno_top10_distritos.csv")
 print(por_dist.head(10).round(3).to_string())
 
-# 4) serie mensual de Puno: real frente a predicho
+# 3) serie mensual de Puno: real frente a predicho
 serie = puno.groupby(["anio", "mes"])[[OBJETIVO, "pred"]].sum().reset_index()
 serie["fecha"] = pd.to_datetime(dict(year=serie["anio"], month=serie["mes"], day=1))
 serie.to_csv(TAB / "puno_serie_real_vs_predicho.csv", index=False)
