@@ -1,0 +1,5 @@
+params,mean_test_score,std_test_score,rank_test_score,mae_cv
+"{'regressor__reg__learning_rate': 0.05, 'regressor__reg__max_depth': 6, 'regressor__reg__max_iter': 300}",-2.6818777937157368,0.08618141848910761,3,2.6818777937157368
+"{'regressor__reg__learning_rate': 0.05, 'regressor__reg__max_depth': 10, 'regressor__reg__max_iter': 300}",-2.6768332192254185,0.08426617949902802,2,2.6768332192254185
+"{'regressor__reg__learning_rate': 0.1, 'regressor__reg__max_depth': 6, 'regressor__reg__max_iter': 300}",-2.6854067559413903,0.0873863687367552,4,2.6854067559413903
+"{'regressor__reg__learning_rate': 0.1, 'regressor__reg__max_depth': 10, 'regressor__reg__max_iter': 300}",-2.669379445450922,0.07909336245341218,1,2.669379445450922
